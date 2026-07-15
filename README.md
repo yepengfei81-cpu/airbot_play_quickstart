@@ -53,6 +53,8 @@ airbot_play_quickstart/
 
 系统要求:Ubuntu 20.04 / 22.04,有 sudo 权限,能联网。
 
+> 两个厂商私有安装包(deb 和 SDK wheel)**本仓库 `installers/` 已自带**,不用另外找;其余依赖(Docker、Python、pip 包、机械臂 Docker 镜像)都从公网自动获取。也就是说:**拿到这个仓库 + 能联网,就能配完整个环境**。离线机器见 FAQ 最后一条。
+
 ### 2.1 安装 Docker
 
 `airbot_fsm` 的底层驱动跑在 Docker 容器里(镜像在阿里云上海源,国内拉取没问题):
@@ -305,3 +307,15 @@ canX 按 USB 插入顺序分配。按约定顺序(右主动 → 右示教 → �
 
 **Q: 想升级/重装 SDK?**
 `pip install --force-reinstall installers/airbot_py-5.1.6-py3-none-any.whl`。新版本 wheel 找机械臂厂商(Discover Robotics)要,deb 和 wheel 版本要配套(当前都是 5.1.6)。
+
+**Q: 电脑离线/网络不好,Docker 镜像拉不下来?**
+`airbot_fsm` 首次运行会自动从阿里云拉取镜像(约 685MB,国内一般很快)。离线场景可以在一台有网且已拉好镜像的电脑上导出,再拷到目标机器导入:
+
+```bash
+# 有网的机器上导出
+docker save registry.cn-shanghai.aliyuncs.com/discover-robotics/airbot-runtime:5.1.6 \
+    -o airbot-runtime-5.1.6.tar
+
+# 目标机器上导入(tar 用 U 盘/内网拷过去)
+docker load -i airbot-runtime-5.1.6.tar
+```
