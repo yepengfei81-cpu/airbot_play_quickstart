@@ -14,7 +14,8 @@ airbot_play_quickstart/
     ├── 01_read_state.py         # 读取状态(只读, 用于验证环境)
     ├── 02_basic_moves.py        # 回零 / 关节运动 / 末端运动 / 夹爪
     ├── 03_keyboard_control.py   # 键盘控制末端移动 + 一键回零
-    └── 04_teleop.py             # 拖动示教臂, 主动臂实时跟随
+    ├── 04_teleop.py             # 主从遥操作: 单侧或双臂同时(--side both)
+    └── 05_dual_arm.py           # 双臂同时控制(play_sdk 双臂模式)
 ```
 
 ---
@@ -32,7 +33,19 @@ airbot_play_quickstart/
 
 记法:**can 编号 = 端口末位数字**,主动臂是偶数(0/2),示教臂是奇数(1/3);右侧在前(0/1),左侧在后(2/3)。
 
-> 注意:Linux 的 canX 编号默认按 USB 插入顺序分配。**建议按 can0 → can3 的顺序逐个插入 USB 线**,插一个用 `ip -br link | grep can` 确认一个。如果想把名字和物理适配器永久绑定,可以用系统自带的 `sudo airbot_bind_device`(按适配器序列号写 udev 规则),不绑定则每次按顺序插即可。
+> **CAN 口按 USB 插入顺序命名:第一个插入的就是 can0,第二个是 can1,依次类推。** 所以请严格按 右主动臂 → 右示教臂 → 左主动臂 → 左示教臂 的顺序逐个插入 USB 线,插一个用 `ip -br link | grep can` 确认一个,再插下一个。
+
+### 相机 SN 约定
+
+实验室三个 RealSense 相机的序列号固定如下(写代码时直接用):
+
+| 相机 | 序列号 (SN) |
+|---|---|
+| 头部(环境)相机 | `230422271972` |
+| 右腕相机 | `230422271433` |
+| 左腕相机 | `218622271178` |
+
+只控制机械臂不需要相机;用相机时先 `pip install numpy pyrealsense2`,用法见 5.2 节。
 
 ---
 
@@ -117,6 +130,15 @@ python -c "from airbot_py.arm import AIRBOTArm; print('SDK OK')"
 
 ## 4. 快速上手(examples)
 
+单臂/双臂都支持,按需选择:
+
+| 想做什么 | 用哪个脚本 |
+|---|---|
+| 单独控制右臂 / 左臂 | `01`~`03`,加 `-p 50050` / `-p 50052` |
+| 单独遥操作右侧 / 左侧 | `04`,默认右侧 / `--side left` |
+| 双臂同时遥操作 | `04 --side both` |
+| 双臂同时程序控制 | `05`(或直接用 `play_sdk` 双臂模式) |
+
 按顺序跑,先跑不会动的,再跑会动的。**所有会动的脚本运行前请确认机械臂周围没有障碍物和人!**
 
 ```bash
@@ -158,16 +180,25 @@ python 03_keyboard_control.py        # 默认控制右主动臂 50050
 
 按住按键移动、松开即停(伺服模式没有新指令就停止,天然安全)。
 
-### 4.4 主从遥操作
+### 4.4 主从遥操作(单侧 / 双臂)
 
 拖动无动力示教臂,主动臂 100Hz 实时跟随(含夹爪):
 
 ```bash
-python 04_teleop.py                                        # 右侧: 50051 -> 50050
-python 04_teleop.py --lead-port 50053 --follow-port 50052  # 左侧
+python 04_teleop.py                # 右侧: 示教臂 50051 -> 主动臂 50050
+python 04_teleop.py --side left    # 左侧: 示教臂 50053 -> 主动臂 50052
+python 04_teleop.py --side both    # 双臂同时遥操作(需 4 个 airbot_fsm 都已启动)
 ```
 
-启动时如果两臂姿态差太大,会先提示确认、再慢速对齐,避免主动臂突然跳变。
+启动时如果主从姿态差太大,会先提示确认、再慢速对齐,避免主动臂突然跳变。
+
+### 4.5 双臂同时控制
+
+用 `play_sdk.PlayRealRobot` 一个对象管两条主动臂,演示双臂同时回零、运动、开合夹爪:
+
+```bash
+python 05_dual_arm.py              # 右 50050 + 左 50052, 每步回车确认
+```
 
 ---
 
@@ -228,12 +259,15 @@ with PlayRealRobot(port=50050, enable_cameras=False) as robot:
     robot.set_end_pose([0.3, 0, 0.25], [0, 0, 0, 1])
     robot.open_gripper()
 
-# 双臂 + 相机(相机需要 pip install numpy pyrealsense2)
+# 双臂 + 相机(相机需要 pip install numpy pyrealsense2; SN 是实验室约定值)
 with PlayRealRobot(left_port=50052, right_port=50050,
-                   head_camera_serial="xxxx") as robot:
-    robot.left.set_joint_positions([0]*6)
-    robot.right.close_gripper()
-    color, depth = next(robot.head_camera)
+                   head_camera_serial="230422271972",
+                   right_wrist_camera_serial="230422271433",
+                   left_wrist_camera_serial="218622271178") as robot:
+    robot.left.set_joint_positions([0]*6)     # 左臂回零
+    robot.right.close_gripper()               # 右臂闭爪
+    color, depth = next(robot.head_camera)    # 读头部相机一帧
+    color, depth = next(robot.right_wrist_camera)
 ```
 
 ---

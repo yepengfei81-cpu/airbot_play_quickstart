@@ -21,6 +21,9 @@
 用法:
     python 03_keyboard_control.py              # 默认右主动臂 (50050)
     python 03_keyboard_control.py -p 50052     # 左主动臂
+
+说明: 键盘一次只控制一条臂(-p 选择)。双臂同时控制见 05_dual_arm.py,
+双臂同时遥操作见 04_teleop.py --side both。
 """
 import argparse
 import curses
