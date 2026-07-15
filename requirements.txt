@@ -1,0 +1,12 @@
+# 注意: 请在仓库根目录下执行 pip install -r requirements.txt
+# (下面的 wheel 是相对路径, 从其他目录执行会找不到文件)
+
+# AirBot Play SDK(本地 wheel, 自包含 gRPC 生成代码;
+# 会自动安装 grpcio / grpcio-tools / typeguard)
+./installers/airbot_py-5.1.6-py3-none-any.whl
+
+# ---- 可选依赖: play_sdk.py 的 RealSense 相机功能 ----
+# 只控制机械臂不需要, 需要相机时取消注释后重新 pip install -r requirements.txt
+# numpy
+# pyrealsense2
+# opencv-python
