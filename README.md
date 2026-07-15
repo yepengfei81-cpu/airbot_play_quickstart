@@ -105,6 +105,24 @@ python -c "from airbot_py.arm import AIRBOTArm; print('SDK OK')"
 
 ## 3. 启动机械臂
 
+### airbot_fsm 是什么(架构一图流)
+
+`airbot_fsm` 是一个几行的 shell 脚本,作用是在**你的电脑上**启动一个 Docker 容器,里面跑机械臂的完整驱动(ROS2 + 状态机 + 运动规划 + gRPC 服务)。机械臂本体没有电脑、不跑 Docker,只有认 CAN 报文的电机驱动器:
+
+```
+你的 Python 代码 (airbot_py SDK / play_sdk)
+        │  gRPC (localhost:5005x)
+        ▼
+airbot_fsm = 电脑上的一个 Docker 容器 (机械臂的"大脑")
+        │  USB2CAN 适配器 (canX)
+        ▼
+机械臂本体 (电机驱动器, 机械臂的"手脚")
+```
+
+一条臂一个容器:跑 4 条臂 = 电脑上同时有 4 个容器,各自监听自己的端口、绑定自己的 CAN 口。容器在 `Ctrl+C` 退出时自动删除。**首次运行会自动从阿里云拉取镜像(约 685MB)**,之后都用本地缓存,秒启动。
+
+### 启动步骤
+
 1. 机械臂上电,USB2CAN 按约定顺序插入电脑;
 2. 确认 CAN 口都在:
 
