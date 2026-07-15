@@ -15,7 +15,8 @@ airbot_play_quickstart/
     ├── 02_basic_moves.py        # 回零 / 关节运动 / 末端运动 / 夹爪
     ├── 03_keyboard_control.py   # 键盘控制末端移动 + 一键回零
     ├── 04_teleop.py             # 主从遥操作: 单侧或双臂同时(--side both)
-    └── 05_dual_arm.py           # 双臂同时控制(play_sdk 双臂模式)
+    ├── 05_dual_arm.py           # 双臂同时控制(play_sdk 双臂模式)
+    └── 06_cameras.py            # 相机测试: 枚举/抓帧/预览(不控制机械臂)
 ```
 
 ---
@@ -158,13 +159,29 @@ airbot_fsm = 电脑上的一个 Docker 容器 (机械臂的"大脑")
 | 单独遥操作右侧 / 左侧 | `04`,默认右侧 / `--side left` |
 | 双臂同时遥操作 | `04 --side both` |
 | 双臂同时程序控制 | `05`(或直接用 `play_sdk` 双臂模式) |
-
-按顺序跑,先跑不会动的,再跑会动的。**所有会动的脚本运行前请确认机械臂周围没有障碍物和人!**
+| 测试相机 | `06`(机械臂不上电也能跑) |
 
 ```bash
 conda activate airbot
 cd airbot_play_quickstart/examples
 ```
+
+### 4.0 新人测试顺序(按风险从低到高,每一步通过再进下一步)
+
+**所有会动的脚本运行前请确认机械臂周围没有障碍物和人,手放在急停上!**
+
+| 阶段 | 做什么 | 命令 | 风险 |
+|---|---|---|---|
+| 1 | 示教臂只读:验证整条链路(deb/Docker/gRPC/SDK) | `01_read_state.py -p 50051`,再加 `-w` 用手扳臂看数值变化 | 零(示教臂没电机) |
+| 2 | 主动臂只读 | `01_read_state.py` | 零(只读) |
+| 3 | 第一次运动:回零 → 完整基础运动 | `02_basic_moves.py --zero-only`,再跑完整版 | 低(慢速+每步确认) |
+| 4 | 键盘控制:小步点按试方向 → `h` 回零 → `x` 退出 | `03_keyboard_control.py` | 中(按住动松开停) |
+| 5 | 右侧遥操作:先故意让主从姿态差大,验证对齐保护 | `04_teleop.py` | 中 |
+| 6 | 左臂复测阶段 2~5 | 加 `-p 50052` / `--side left` | 中 |
+| 7 | 双臂:同时控制 → 同时遥操作 | `05_dual_arm.py`,`04_teleop.py --side both` | 中 |
+| 8 | 相机:枚举 → 抓帧确认画面 | `06_cameras.py --list`,再 `06_cameras.py` | 零(不控臂) |
+
+> 阶段 4 的键盘控制必须在真终端里跑(curses 界面),不要在 IDE 的调试面板里运行。
 
 ### 4.1 读取状态(不会动,验证通信)
 
@@ -219,6 +236,18 @@ python 04_teleop.py --side both    # 双臂同时遥操作(需 4 个 airbot_fsm 
 ```bash
 python 05_dual_arm.py              # 右 50050 + 左 50052, 每步回车确认
 ```
+
+### 4.6 相机测试
+
+不控制机械臂,机械臂不上电也能跑。需要先 `pip install numpy pyrealsense2 opencv-python`:
+
+```bash
+python 06_cameras.py --list    # 枚举接入的相机, 标注对应约定名称(head/right_wrist/left_wrist)
+python 06_cameras.py           # 逐个抓一帧存 jpg(彩色+深度可视化), 打开图片确认画面
+python 06_cameras.py --show    # 实时预览(需图形界面, q 退出)
+```
+
+抓帧模式逐个打开相机,避免多路同开挤爆 USB 带宽;没接的相机会自动跳过并提示。
 
 ---
 
