@@ -1,10 +1,13 @@
 # AirBot Play 快速上手指南
 
+**中文** | [English](README_EN.md)
+
 实验室 AirBot Play 机械臂的最小上手仓库:从一台全新的 Ubuntu 电脑开始,配好环境、启动机械臂、跑通键盘控制和主从遥操作。
 
 ```
 airbot_play_quickstart/
-├── README.md                    # 本文档
+├── README.md                    # 本文档(中文)
+├── README_EN.md                 # English version
 ├── requirements.txt             # pip 依赖(含本地 SDK wheel)
 ├── play_sdk.py                  # 高层封装: 单臂/双臂 + RealSense 相机(可选)
 ├── installers/

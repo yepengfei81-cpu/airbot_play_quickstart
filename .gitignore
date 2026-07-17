@@ -3,4 +3,12 @@ __pycache__/
 *.egg-info/
 .vscode/
 .idea/
+
+# airbot_fsm 运行时在当前目录生成的日志
 airbot_logs/
+
+# 06_cameras.py 抓帧生成的图片
+camera_*.jpg
+
+# docker save 导出的镜像包
+*.tar
